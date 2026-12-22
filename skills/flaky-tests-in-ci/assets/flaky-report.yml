@@ -1,0 +1,28 @@
+# Every Monday: which tests failed and then passed on the same commit?
+# Needs the scripts of the skill flaky-tests-in-ci in .github/flaky/
+name: Flaky test report
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the last 30 days
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '```text'
+            python3 .github/flaky/ci_flakes.py "$GITHUB_REPOSITORY" --days 30 || [ $? -eq 1 ]
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

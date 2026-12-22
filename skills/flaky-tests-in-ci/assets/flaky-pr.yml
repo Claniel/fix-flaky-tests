@@ -1,0 +1,36 @@
+# Runs new and changed tests many times before they are merged.
+# Needs the scripts of the skill flaky-tests-in-ci in .github/flaky/
+name: Flaky test check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flaky-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stress-changed-tests:
+    name: Run changed tests 30 times
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # the script compares with the target branch
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # CHANGE 1: set your project up, the same steps as in your normal test job
+      - run: pip install -r requirements.txt
+
+      - name: Stress the changed tests
+        env:
+          BASE: origin/${{ github.base_ref }}
+        # CHANGE 2: your test command after the two dashes, for example
+        # npx vitest run, npx jest, npx playwright test, go test ./...
+        run: python3 .github/flaky/stress_changed.py --base "$BASE" --runs 30 --max-minutes 20 -- pytest

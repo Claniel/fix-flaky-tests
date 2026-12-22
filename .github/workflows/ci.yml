@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1"   # weekly: catches changes in the runner image and the install tools
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    name: Lint and unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04        # has the oldest supported Python too
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Lint the skills, links, dashes, manifests, shared files and code blocks
+        run: python tools/lint_skills.py
+      - name: Unit tests (standard library only)
+        run: python -m unittest discover -s tests/unit -v
+
+  planted:
+    name: Planted flaky tests in ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: pytest, example: pytest }
+          - { name: Jest, example: javascript, command: --command 'npx jest' }
+          - { name: Vitest, example: javascript, command: --command 'npx vitest run' }
+          - { name: Playwright, example: playwright, command: "--steps find,why,prove,log" }
+          - { name: Playwright (one test), example: playwright, command: "--steps focus" }
+          - { name: Go, example: go }
+          - { name: JUnit with Maven, example: junit5, command: "--steps find,why,prove,log" }
+          - { name: JUnit with Maven (one test), example: junit5, command: "--steps focus" }
+          - { name: Rust, example: rust }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install faketime (for the date experiment)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq faketime
+      - name: Set up pytest
+        if: matrix.example == 'pytest'
+        run: pip install pytest==9.2.0
+      - uses: actions/setup-node@v7
+        if: matrix.example == 'javascript' || matrix.example == 'playwright'
+        with:
+          node-version: "24"
+      - name: Install the npm packages
+        if: matrix.example == 'javascript' || matrix.example == 'playwright'
+        working-directory: examples/${{ matrix.example }}
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium for Playwright
+        if: matrix.example == 'playwright'
+        working-directory: examples/playwright
+        run: npx playwright install --with-deps --only-shell chromium
+      - uses: actions/setup-go@v7
+        if: matrix.example == 'go'
+        with:
+          go-version: "1.27"
+          cache: false
+      - uses: actions/setup-java@v6
+        if: matrix.example == 'junit5'
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Download the Maven plugins and compile
+        if: matrix.example == 'junit5'
+        run: for d in flaky fixed; do (cd examples/junit5/$d && mvn -q -B test -Dtest='HealthyTest#utc'); done
+      - name: Install Rust and compile
+        if: matrix.example == 'rust'
+        run: |
+          rustup toolchain install 1.100 --profile minimal && rustup default 1.100
+          for d in flaky fixed; do (cd examples/rust/$d && cargo test --no-run); done
+      - name: Allow network namespaces (one job tests without them, that is the fallback)
+        if: matrix.name != 'pytest'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          python3 skills/find-flaky-tests/scripts/flakylib.py offline id
+      - name: Find every planted test, name the cause, prove the fix
+        run: python3 -u tests/e2e/check_example.py ${{ matrix.example }} ${{ matrix.command }}
+
+  pull-request-check:
+    name: Stress test of changed tests on a real git repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pytest==9.2.0
+      - run: python tests/e2e/check_pr_stress.py
+
+  ci-history:
+    name: Find a rerun test with the real GitHub API
+    # Starts another workflow, so it needs more rights than a pull request from a fork has.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Start a run that fails, start it again, then read the history
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tests/e2e/check_ci_flakes.py
+
+  install:
+    name: Install with Claude Code, skills CLI and Gemini CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Claude Code plugin marketplace
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate .
+          export HOME="$RUNNER_TEMP/claude-home" && mkdir -p "$HOME"
+          claude plugin marketplace add "$GITHUB_WORKSPACE"
+          claude plugin install flaky-tests@fix-flaky-tests
+          claude plugin list | tee plugins.txt
+          grep -q "flaky-tests@fix-flaky-tests" plugins.txt
+          test "$(find "$HOME/.claude/plugins/cache/fix-flaky-tests" -name SKILL.md | wc -l)" -eq 5
+      - name: skills CLI (Codex, Cursor, Gemini CLI, Antigravity CLI, Claude Code)
+        run: |
+          mkdir -p "$RUNNER_TEMP/project" && cd "$RUNNER_TEMP/project"
+          npx -y skills add "$GITHUB_WORKSPACE" --list | tee list.txt
+          for s in $(ls "$GITHUB_WORKSPACE/skills"); do grep -q "$s" list.txt; done
+          npx -y skills add "$GITHUB_WORKSPACE" --skill '*' -a codex cursor gemini-cli antigravity-cli claude-code -y
+          ls .agents/skills .claude/skills
+          test "$(ls .agents/skills/*/SKILL.md | wc -l)" -eq 5
+          test "$(ls .claude/skills/*/SKILL.md | wc -l)" -eq 5
+      - name: Every installed skill works alone
+        run: |
+          mkdir -p "$RUNNER_TEMP/one" && cd "$RUNNER_TEMP/one"
+          npx -y skills add "$GITHUB_WORKSPACE" --skill prove-flaky-fix -a codex -y
+          python3 .agents/skills/prove-flaky-fix/scripts/prove_fix.py need --before 3/50 | tee need.txt
+          grep -q "179 green runs" need.txt
+      - name: Gemini CLI skills install
+        run: |
+          export HOME="$RUNNER_TEMP/gemini-home" && mkdir -p "$HOME"
+          npx -y @google/gemini-cli skills install "$GITHUB_WORKSPACE" --path skills --consent
+          npx -y @google/gemini-cli skills list | tee gemini.txt
+          grep -q "flaky-test-root-cause" gemini.txt

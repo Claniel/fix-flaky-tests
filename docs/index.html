@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix flaky tests: Agent Skills for Claude Code, Codex, Cursor and Gemini CLI</title>
+<meta name="description" content="Five Agent Skills that find flaky tests by measuring them, name the cause by experiment, fix it and prove the fix. For pytest, Jest, Vitest, Playwright, JUnit, Go and Rust. With a calculator: how many green runs do I need?">
+<link rel="canonical" href="https://claniel.github.io/fix-flaky-tests/">
+<meta name="theme-color" content="#1b2340">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fix flaky tests, and prove it">
+<meta property="og:description" content="Agent Skills that measure a flaky test, name the cause by experiment, fix it and prove the fix. pytest, Jest, Vitest, Playwright, JUnit, Go, Rust.">
+<meta property="og:url" content="https://claniel.github.io/fix-flaky-tests/">
+<meta property="og:image" content="https://claniel.github.io/fix-flaky-tests/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fix flaky tests, and prove it">
+<meta name="twitter:description" content="Agent Skills that measure a flaky test, name the cause by experiment, fix it and prove the fix.">
+<meta name="twitter:image" content="https://claniel.github.io/fix-flaky-tests/social-preview.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Fix flaky tests",
+      "description": "Agent Skills (SKILL.md) that find flaky tests, name the cause by experiment, fix it and prove the fix with statistics. For pytest, Jest, Vitest, Playwright, JUnit, Go and Rust. Works with Claude Code, OpenAI Codex, Cursor and Gemini CLI.",
+      "url": "https://claniel.github.io/fix-flaky-tests/",
+      "codeRepository": "https://github.com/Claniel/fix-flaky-tests",
+      "programmingLanguage": "Python",
+      "license": "https://opensource.org/licenses/MIT",
+      "version": "1.0.0",
+      "author": {"@type": "Person", "name": "Claniel", "url": "https://github.com/Claniel"},
+      "keywords": "flaky tests, intermittent test failures, pytest, Jest, Vitest, Playwright, JUnit, Go, Rust, GitHub Actions, Agent Skills, Claude Code, Codex, Cursor, Gemini CLI"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "What is a flaky test?",
+         "acceptedAnswer": {"@type": "Answer", "text": "A test that sometimes passes and sometimes fails on the same code. Common causes are a missing wait, tests that run at the same time, tests that depend on the order, random data, time zones and dates, and calls to other servers."}},
+        {"@type": "Question", "name": "How many times must a flaky test pass before I can call it fixed?",
+         "acceptedAnswer": {"@type": "Answer", "text": "It depends on how often it failed. A test that fails with probability p passes n times by luck with probability (1-p)^n. After a failure rate of 10% you need 44 green runs to be 99% sure, after 1% you need 459."}},
+        {"@type": "Question", "name": "How do I find the test that breaks another test?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Run the tests in about 20 random orders and look for a test that always ran before a failure and never before a success. Then confirm it by running only the two tests in both orders. The skill flaky-test-root-cause does both."}},
+        {"@type": "Question", "name": "Are retries a fix for flaky tests?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. A retry hides the failure, and the reason can be a real bug that users meet too. Use retries only together with a report that lists the tests that needed one."}}
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --paper: #f7f5ee; --grid: #e6e2d3; --card: #ffffff; --ink: #1b2340; --soft: #55607d; --line: #d6d1bf;
+  --pass: #17815c; --fail: #cf3434; --mark: #ffe08a; --term: #1b2340; --term-text: #dfe5f7;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; color: var(--ink); background: var(--paper);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+a { color: #1f4fbf; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, pre:focus-visible { outline: 3px solid #1f4fbf; outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+header { border-bottom: 2px solid var(--ink); background: var(--paper); }
+header .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 16px; }
+.brand { display: flex; gap: 10px; align-items: center; font: 700 16px var(--mono); color: var(--ink); text-decoration: none; }
+nav a { color: var(--ink); margin-left: 18px; font-size: 15px; text-underline-offset: 4px; }
+.hero { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; border-bottom: 2px solid var(--ink); padding: 60px 0 48px; }
+h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 18px; max-width: 18ch; }
+h1 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; }
+.lead { font-size: 20px; max-width: 62ch; margin: 0 0 26px; }
+h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 8px; line-height: 1.2; }
+h3 { font-size: 18px; margin: 0 0 6px; }
+section { padding: 52px 0; border-bottom: 1px solid var(--line); }
+.sub { color: var(--soft); margin: 0 0 24px; max-width: 68ch; }
+code { font-family: var(--mono); font-size: 0.9em; }
+p code, li code, td code { background: #ece8da; padding: 1px 5px; border-radius: 4px; }
+pre { font: 14px/1.55 var(--mono); background: var(--term); color: var(--term-text); border-radius: 8px; padding: 16px 18px;
+  overflow-x: auto; margin: 0; }
+pre .r { color: #ff8f8f; } pre .g { color: #6fe3bd; } pre .y { color: #ffd968; } pre .d { color: #97a3c7; }
+.box { position: relative; }
+.box pre { padding-right: 84px; }
+.copy { position: absolute; top: 10px; right: 10px; font: 600 13px system-ui, sans-serif; background: #33406b; color: #fff;
+  border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.copy:hover { background: #46558a; }
+.strips { background: var(--card); border: 2px solid var(--ink); border-radius: 10px; padding: 18px 20px 14px; margin: 0; overflow-x: auto; }
+.strips svg { display: block; min-width: 720px; width: 100%; height: auto; }
+figcaption { color: var(--soft); font-size: 14px; margin-top: 10px; }
+.steps { display: grid; gap: 34px; }
+.step { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 26px; align-items: start; }
+.step pre { font-size: 13px; }
+@media (min-width: 1000px) { .step pre, .wide pre { white-space: pre-wrap; } }
+.step > div:first-child { border-top: 4px solid var(--ink); padding-top: 10px; }
+.step p { margin: 0; color: var(--soft); }
+.ask { margin-top: 10px !important; color: var(--ink) !important; font-style: italic; }
+.install { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 22px; }
+.install .wide { grid-column: 1 / -1; }
+.install p { margin: 8px 0 0; color: var(--soft); font-size: 15px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { border-bottom: 2px solid var(--ink); font-size: 14px; }
+.calc { background: var(--card); border: 2px solid var(--ink); border-radius: 10px; padding: 22px; display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 26px; }
+.calc label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+.calc input, .calc select { display: block; width: 100%; margin-top: 4px; font: 17px var(--mono); padding: 9px 10px; border: 1.5px solid var(--ink);
+  border-radius: 6px; background: #fff; color: var(--ink); }
+.calc output { display: block; }
+.calc .big { font-size: 46px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; color: var(--pass); }
+.calc p { margin: 8px 0 0; }
+ul.plain { padding-left: 20px; margin: 0; }
+ul.plain li { margin-bottom: 8px; }
+details { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+details p { margin: 0 0 16px; max-width: 72ch; color: var(--soft); }
+footer { padding: 28px 0 44px; color: var(--soft); font-size: 15px; }
+@media (max-width: 760px) { nav { display: none; } .step, .calc { grid-template-columns: minmax(0, 1fr); } .hero { padding-top: 40px; } }
+/* on a phone the button sits above the command, so it never covers it */
+@media (max-width: 560px) { .box pre { padding: 46px 18px 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">fix-flaky-tests</a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a><a href="#calculator">Calculator</a><a href="#install">Install</a><a href="#tested">Tested</a>
+      <a href="https://github.com/Claniel/fix-flaky-tests">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <h1>Why does this test fail only <mark>sometimes?</mark></h1>
+    <p class="lead">Five Agent Skills that let your coding agent measure a flaky test, find the cause by experiment, fix it, and prove with numbers that it is fixed. For pytest, Jest, Vitest, Playwright, JUnit, Go and Rust. Works with Claude Code, Codex, Cursor and Gemini CLI.</p>
+    <div class="box" style="max-width:560px;margin-bottom:34px"><button class="copy" type="button" aria-label="Copy install command">Copy</button><pre tabindex="0">npx skills add Claniel/fix-flaky-tests</pre></div>
+    <figure class="strips">
+      <!-- strips:start --><svg viewBox="0 0 1006 264" role="img" aria-label="Table of 38 runs. test_labels failed 25 times, test_new_account_has_no_orders failed 23 times, test_total failed 18 times, test_default_discount failed 16 times, test_receipt_date failed 15 times, test_server_starts failed 7 times, test_export failed 7 times, test_thumbnail_is_ready failed 7 times, test_exchange_rate_service_answers failed 4 times, test_renewal_is_next_year failed 2 times. The other tests never failed." font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">
+<text x="0" y="12" fill="#1b2340">test_labels</text>
+<path fill="#4fb893" d="M317 0h14v14h-14zM368 0h14v14h-14zM470 0h14v14h-14zM487 0h14v14h-14zM623 0h14v14h-14zM691 0h14v14h-14zM759 0h14v14h-14zM810 0h14v14h-14zM827 0h14v14h-14zM844 0h14v14h-14zM861 0h14v14h-14zM912 0h14v14h-14zM929 0h14v14h-14z"/>
+<path fill="#cf3434" d="M300 0h14v14h-14zM334 0h14v14h-14zM351 0h14v14h-14zM385 0h14v14h-14zM402 0h14v14h-14zM419 0h14v14h-14zM436 0h14v14h-14zM453 0h14v14h-14zM504 0h14v14h-14zM521 0h14v14h-14zM538 0h14v14h-14zM555 0h14v14h-14zM572 0h14v14h-14zM589 0h14v14h-14zM606 0h14v14h-14zM640 0h14v14h-14zM657 0h14v14h-14zM674 0h14v14h-14zM708 0h14v14h-14zM725 0h14v14h-14zM742 0h14v14h-14zM776 0h14v14h-14zM793 0h14v14h-14zM878 0h14v14h-14zM895 0h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M303.5 3.5l7 7m0 -7l-7 7M337.5 3.5l7 7m0 -7l-7 7M354.5 3.5l7 7m0 -7l-7 7M388.5 3.5l7 7m0 -7l-7 7M405.5 3.5l7 7m0 -7l-7 7M422.5 3.5l7 7m0 -7l-7 7M439.5 3.5l7 7m0 -7l-7 7M456.5 3.5l7 7m0 -7l-7 7M507.5 3.5l7 7m0 -7l-7 7M524.5 3.5l7 7m0 -7l-7 7M541.5 3.5l7 7m0 -7l-7 7M558.5 3.5l7 7m0 -7l-7 7M575.5 3.5l7 7m0 -7l-7 7M592.5 3.5l7 7m0 -7l-7 7M609.5 3.5l7 7m0 -7l-7 7M643.5 3.5l7 7m0 -7l-7 7M660.5 3.5l7 7m0 -7l-7 7M677.5 3.5l7 7m0 -7l-7 7M711.5 3.5l7 7m0 -7l-7 7M728.5 3.5l7 7m0 -7l-7 7M745.5 3.5l7 7m0 -7l-7 7M779.5 3.5l7 7m0 -7l-7 7M796.5 3.5l7 7m0 -7l-7 7M881.5 3.5l7 7m0 -7l-7 7M898.5 3.5l7 7m0 -7l-7 7"/>
+<text x="954" y="12" fill="#cf3434">25/38</text>
+<text x="0" y="32" fill="#1b2340">test_new_account_has_no_orders</text>
+<path fill="#4fb893" d="M368 20h14v14h-14zM453 20h14v14h-14zM470 20h14v14h-14zM487 20h14v14h-14zM504 20h14v14h-14zM572 20h14v14h-14zM589 20h14v14h-14zM606 20h14v14h-14zM725 20h14v14h-14zM742 20h14v14h-14zM793 20h14v14h-14zM810 20h14v14h-14zM827 20h14v14h-14zM912 20h14v14h-14zM929 20h14v14h-14z"/>
+<path fill="#cf3434" d="M300 20h14v14h-14zM317 20h14v14h-14zM334 20h14v14h-14zM351 20h14v14h-14zM385 20h14v14h-14zM402 20h14v14h-14zM419 20h14v14h-14zM436 20h14v14h-14zM521 20h14v14h-14zM538 20h14v14h-14zM555 20h14v14h-14zM623 20h14v14h-14zM640 20h14v14h-14zM657 20h14v14h-14zM674 20h14v14h-14zM691 20h14v14h-14zM708 20h14v14h-14zM759 20h14v14h-14zM776 20h14v14h-14zM844 20h14v14h-14zM861 20h14v14h-14zM878 20h14v14h-14zM895 20h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M303.5 23.5l7 7m0 -7l-7 7M320.5 23.5l7 7m0 -7l-7 7M337.5 23.5l7 7m0 -7l-7 7M354.5 23.5l7 7m0 -7l-7 7M388.5 23.5l7 7m0 -7l-7 7M405.5 23.5l7 7m0 -7l-7 7M422.5 23.5l7 7m0 -7l-7 7M439.5 23.5l7 7m0 -7l-7 7M524.5 23.5l7 7m0 -7l-7 7M541.5 23.5l7 7m0 -7l-7 7M558.5 23.5l7 7m0 -7l-7 7M626.5 23.5l7 7m0 -7l-7 7M643.5 23.5l7 7m0 -7l-7 7M660.5 23.5l7 7m0 -7l-7 7M677.5 23.5l7 7m0 -7l-7 7M694.5 23.5l7 7m0 -7l-7 7M711.5 23.5l7 7m0 -7l-7 7M762.5 23.5l7 7m0 -7l-7 7M779.5 23.5l7 7m0 -7l-7 7M847.5 23.5l7 7m0 -7l-7 7M864.5 23.5l7 7m0 -7l-7 7M881.5 23.5l7 7m0 -7l-7 7M898.5 23.5l7 7m0 -7l-7 7"/>
+<text x="954" y="32" fill="#cf3434">23/38</text>
+<text x="0" y="52" fill="#1b2340">test_total</text>
+<path fill="#4fb893" d="M300 40h14v14h-14zM317 40h14v14h-14zM334 40h14v14h-14zM368 40h14v14h-14zM453 40h14v14h-14zM487 40h14v14h-14zM555 40h14v14h-14zM572 40h14v14h-14zM589 40h14v14h-14zM606 40h14v14h-14zM657 40h14v14h-14zM691 40h14v14h-14zM708 40h14v14h-14zM725 40h14v14h-14zM759 40h14v14h-14zM776 40h14v14h-14zM827 40h14v14h-14zM861 40h14v14h-14zM878 40h14v14h-14zM929 40h14v14h-14z"/>
+<path fill="#cf3434" d="M351 40h14v14h-14zM385 40h14v14h-14zM402 40h14v14h-14zM419 40h14v14h-14zM436 40h14v14h-14zM470 40h14v14h-14zM504 40h14v14h-14zM521 40h14v14h-14zM538 40h14v14h-14zM623 40h14v14h-14zM640 40h14v14h-14zM674 40h14v14h-14zM742 40h14v14h-14zM793 40h14v14h-14zM810 40h14v14h-14zM844 40h14v14h-14zM895 40h14v14h-14zM912 40h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M354.5 43.5l7 7m0 -7l-7 7M388.5 43.5l7 7m0 -7l-7 7M405.5 43.5l7 7m0 -7l-7 7M422.5 43.5l7 7m0 -7l-7 7M439.5 43.5l7 7m0 -7l-7 7M473.5 43.5l7 7m0 -7l-7 7M507.5 43.5l7 7m0 -7l-7 7M524.5 43.5l7 7m0 -7l-7 7M541.5 43.5l7 7m0 -7l-7 7M626.5 43.5l7 7m0 -7l-7 7M643.5 43.5l7 7m0 -7l-7 7M677.5 43.5l7 7m0 -7l-7 7M745.5 43.5l7 7m0 -7l-7 7M796.5 43.5l7 7m0 -7l-7 7M813.5 43.5l7 7m0 -7l-7 7M847.5 43.5l7 7m0 -7l-7 7M898.5 43.5l7 7m0 -7l-7 7M915.5 43.5l7 7m0 -7l-7 7"/>
+<text x="954" y="52" fill="#cf3434">18/38</text>
+<text x="0" y="72" fill="#1b2340">test_default_discount</text>
+<path fill="#4fb893" d="M317 60h14v14h-14zM334 60h14v14h-14zM351 60h14v14h-14zM385 60h14v14h-14zM402 60h14v14h-14zM419 60h14v14h-14zM436 60h14v14h-14zM453 60h14v14h-14zM504 60h14v14h-14zM521 60h14v14h-14zM555 60h14v14h-14zM589 60h14v14h-14zM606 60h14v14h-14zM640 60h14v14h-14zM725 60h14v14h-14zM742 60h14v14h-14zM759 60h14v14h-14zM776 60h14v14h-14zM844 60h14v14h-14zM861 60h14v14h-14zM912 60h14v14h-14zM929 60h14v14h-14z"/>
+<path fill="#cf3434" d="M300 60h14v14h-14zM368 60h14v14h-14zM470 60h14v14h-14zM487 60h14v14h-14zM538 60h14v14h-14zM572 60h14v14h-14zM623 60h14v14h-14zM657 60h14v14h-14zM674 60h14v14h-14zM691 60h14v14h-14zM708 60h14v14h-14zM793 60h14v14h-14zM810 60h14v14h-14zM827 60h14v14h-14zM878 60h14v14h-14zM895 60h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M303.5 63.5l7 7m0 -7l-7 7M371.5 63.5l7 7m0 -7l-7 7M473.5 63.5l7 7m0 -7l-7 7M490.5 63.5l7 7m0 -7l-7 7M541.5 63.5l7 7m0 -7l-7 7M575.5 63.5l7 7m0 -7l-7 7M626.5 63.5l7 7m0 -7l-7 7M660.5 63.5l7 7m0 -7l-7 7M677.5 63.5l7 7m0 -7l-7 7M694.5 63.5l7 7m0 -7l-7 7M711.5 63.5l7 7m0 -7l-7 7M796.5 63.5l7 7m0 -7l-7 7M813.5 63.5l7 7m0 -7l-7 7M830.5 63.5l7 7m0 -7l-7 7M881.5 63.5l7 7m0 -7l-7 7M898.5 63.5l7 7m0 -7l-7 7"/>
+<text x="954" y="72" fill="#cf3434">16/38</text>
+<text x="0" y="92" fill="#1b2340">test_receipt_date</text>
+<path fill="#4fb893" d="M300 80h14v14h-14zM334 80h14v14h-14zM351 80h14v14h-14zM402 80h14v14h-14zM419 80h14v14h-14zM436 80h14v14h-14zM470 80h14v14h-14zM487 80h14v14h-14zM538 80h14v14h-14zM555 80h14v14h-14zM589 80h14v14h-14zM606 80h14v14h-14zM657 80h14v14h-14zM674 80h14v14h-14zM691 80h14v14h-14zM725 80h14v14h-14zM742 80h14v14h-14zM793 80h14v14h-14zM810 80h14v14h-14zM844 80h14v14h-14zM861 80h14v14h-14zM912 80h14v14h-14zM929 80h14v14h-14z"/>
+<path fill="#cf3434" d="M317 80h14v14h-14zM368 80h14v14h-14zM385 80h14v14h-14zM453 80h14v14h-14zM504 80h14v14h-14zM521 80h14v14h-14zM572 80h14v14h-14zM623 80h14v14h-14zM640 80h14v14h-14zM708 80h14v14h-14zM759 80h14v14h-14zM776 80h14v14h-14zM827 80h14v14h-14zM878 80h14v14h-14zM895 80h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M320.5 83.5l7 7m0 -7l-7 7M371.5 83.5l7 7m0 -7l-7 7M388.5 83.5l7 7m0 -7l-7 7M456.5 83.5l7 7m0 -7l-7 7M507.5 83.5l7 7m0 -7l-7 7M524.5 83.5l7 7m0 -7l-7 7M575.5 83.5l7 7m0 -7l-7 7M626.5 83.5l7 7m0 -7l-7 7M643.5 83.5l7 7m0 -7l-7 7M711.5 83.5l7 7m0 -7l-7 7M762.5 83.5l7 7m0 -7l-7 7M779.5 83.5l7 7m0 -7l-7 7M830.5 83.5l7 7m0 -7l-7 7M881.5 83.5l7 7m0 -7l-7 7M898.5 83.5l7 7m0 -7l-7 7"/>
+<text x="954" y="92" fill="#cf3434">15/38</text>
+<text x="0" y="112" fill="#1b2340">test_server_starts</text>
+<path fill="#4fb893" d="M300 100h14v14h-14zM317 100h14v14h-14zM334 100h14v14h-14zM368 100h14v14h-14zM385 100h14v14h-14zM419 100h14v14h-14zM436 100h14v14h-14zM453 100h14v14h-14zM487 100h14v14h-14zM504 100h14v14h-14zM521 100h14v14h-14zM538 100h14v14h-14zM555 100h14v14h-14zM572 100h14v14h-14zM589 100h14v14h-14zM623 100h14v14h-14zM640 100h14v14h-14zM657 100h14v14h-14zM691 100h14v14h-14zM708 100h14v14h-14zM725 100h14v14h-14zM759 100h14v14h-14zM776 100h14v14h-14zM793 100h14v14h-14zM810 100h14v14h-14zM827 100h14v14h-14zM844 100h14v14h-14zM861 100h14v14h-14zM878 100h14v14h-14zM895 100h14v14h-14zM929 100h14v14h-14z"/>
+<path fill="#cf3434" d="M351 100h14v14h-14zM402 100h14v14h-14zM470 100h14v14h-14zM606 100h14v14h-14zM674 100h14v14h-14zM742 100h14v14h-14zM912 100h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M354.5 103.5l7 7m0 -7l-7 7M405.5 103.5l7 7m0 -7l-7 7M473.5 103.5l7 7m0 -7l-7 7M609.5 103.5l7 7m0 -7l-7 7M677.5 103.5l7 7m0 -7l-7 7M745.5 103.5l7 7m0 -7l-7 7M915.5 103.5l7 7m0 -7l-7 7"/>
+<text x="954" y="112" fill="#cf3434">7/38</text>
+<text x="0" y="132" fill="#1b2340">test_export</text>
+<path fill="#4fb893" d="M300 120h14v14h-14zM317 120h14v14h-14zM334 120h14v14h-14zM368 120h14v14h-14zM385 120h14v14h-14zM419 120h14v14h-14zM436 120h14v14h-14zM453 120h14v14h-14zM487 120h14v14h-14zM504 120h14v14h-14zM521 120h14v14h-14zM538 120h14v14h-14zM555 120h14v14h-14zM572 120h14v14h-14zM589 120h14v14h-14zM623 120h14v14h-14zM640 120h14v14h-14zM657 120h14v14h-14zM691 120h14v14h-14zM708 120h14v14h-14zM725 120h14v14h-14zM759 120h14v14h-14zM776 120h14v14h-14zM793 120h14v14h-14zM810 120h14v14h-14zM827 120h14v14h-14zM844 120h14v14h-14zM861 120h14v14h-14zM878 120h14v14h-14zM895 120h14v14h-14zM929 120h14v14h-14z"/>
+<path fill="#cf3434" d="M351 120h14v14h-14zM402 120h14v14h-14zM470 120h14v14h-14zM606 120h14v14h-14zM674 120h14v14h-14zM742 120h14v14h-14zM912 120h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M354.5 123.5l7 7m0 -7l-7 7M405.5 123.5l7 7m0 -7l-7 7M473.5 123.5l7 7m0 -7l-7 7M609.5 123.5l7 7m0 -7l-7 7M677.5 123.5l7 7m0 -7l-7 7M745.5 123.5l7 7m0 -7l-7 7M915.5 123.5l7 7m0 -7l-7 7"/>
+<text x="954" y="132" fill="#cf3434">7/38</text>
+<text x="0" y="152" fill="#1b2340">test_thumbnail_is_ready</text>
+<path fill="#4fb893" d="M300 140h14v14h-14zM317 140h14v14h-14zM334 140h14v14h-14zM351 140h14v14h-14zM385 140h14v14h-14zM402 140h14v14h-14zM419 140h14v14h-14zM436 140h14v14h-14zM470 140h14v14h-14zM487 140h14v14h-14zM504 140h14v14h-14zM521 140h14v14h-14zM555 140h14v14h-14zM572 140h14v14h-14zM589 140h14v14h-14zM606 140h14v14h-14zM640 140h14v14h-14zM657 140h14v14h-14zM674 140h14v14h-14zM691 140h14v14h-14zM725 140h14v14h-14zM742 140h14v14h-14zM759 140h14v14h-14zM776 140h14v14h-14zM810 140h14v14h-14zM827 140h14v14h-14zM844 140h14v14h-14zM861 140h14v14h-14zM895 140h14v14h-14zM912 140h14v14h-14zM929 140h14v14h-14z"/>
+<path fill="#cf3434" d="M368 140h14v14h-14zM453 140h14v14h-14zM538 140h14v14h-14zM623 140h14v14h-14zM708 140h14v14h-14zM793 140h14v14h-14zM878 140h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M371.5 143.5l7 7m0 -7l-7 7M456.5 143.5l7 7m0 -7l-7 7M541.5 143.5l7 7m0 -7l-7 7M626.5 143.5l7 7m0 -7l-7 7M711.5 143.5l7 7m0 -7l-7 7M796.5 143.5l7 7m0 -7l-7 7M881.5 143.5l7 7m0 -7l-7 7"/>
+<text x="954" y="152" fill="#cf3434">7/38</text>
+<text x="0" y="172" fill="#1b2340">test_exchange_rate_service_answers</text>
+<path fill="#4fb893" d="M300 160h14v14h-14zM317 160h14v14h-14zM334 160h14v14h-14zM351 160h14v14h-14zM368 160h14v14h-14zM402 160h14v14h-14zM419 160h14v14h-14zM436 160h14v14h-14zM453 160h14v14h-14zM470 160h14v14h-14zM487 160h14v14h-14zM504 160h14v14h-14zM521 160h14v14h-14zM555 160h14v14h-14zM572 160h14v14h-14zM589 160h14v14h-14zM606 160h14v14h-14zM623 160h14v14h-14zM640 160h14v14h-14zM657 160h14v14h-14zM674 160h14v14h-14zM708 160h14v14h-14zM725 160h14v14h-14zM742 160h14v14h-14zM759 160h14v14h-14zM776 160h14v14h-14zM793 160h14v14h-14zM810 160h14v14h-14zM844 160h14v14h-14zM861 160h14v14h-14zM878 160h14v14h-14zM895 160h14v14h-14zM912 160h14v14h-14zM929 160h14v14h-14z"/>
+<path fill="#cf3434" d="M385 160h14v14h-14zM538 160h14v14h-14zM691 160h14v14h-14zM827 160h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M388.5 163.5l7 7m0 -7l-7 7M541.5 163.5l7 7m0 -7l-7 7M694.5 163.5l7 7m0 -7l-7 7M830.5 163.5l7 7m0 -7l-7 7"/>
+<text x="954" y="172" fill="#cf3434">4/38</text>
+<text x="0" y="192" fill="#1b2340">test_renewal_is_next_year</text>
+<path fill="#4fb893" d="M300 180h14v14h-14zM334 180h14v14h-14zM351 180h14v14h-14zM368 180h14v14h-14zM385 180h14v14h-14zM402 180h14v14h-14zM419 180h14v14h-14zM436 180h14v14h-14zM453 180h14v14h-14zM470 180h14v14h-14zM487 180h14v14h-14zM504 180h14v14h-14zM521 180h14v14h-14zM538 180h14v14h-14zM555 180h14v14h-14zM572 180h14v14h-14zM589 180h14v14h-14zM606 180h14v14h-14zM623 180h14v14h-14zM640 180h14v14h-14zM657 180h14v14h-14zM674 180h14v14h-14zM691 180h14v14h-14zM708 180h14v14h-14zM725 180h14v14h-14zM742 180h14v14h-14zM776 180h14v14h-14zM793 180h14v14h-14zM810 180h14v14h-14zM827 180h14v14h-14zM844 180h14v14h-14zM861 180h14v14h-14zM878 180h14v14h-14zM895 180h14v14h-14zM912 180h14v14h-14zM929 180h14v14h-14z"/>
+<path fill="#cf3434" d="M317 180h14v14h-14zM759 180h14v14h-14z"/>
+<path stroke="#fff" stroke-width="1.8" d="M320.5 183.5l7 7m0 -7l-7 7M762.5 183.5l7 7m0 -7l-7 7"/>
+<text x="954" y="192" fill="#cf3434">2/38</text>
+<text x="0" y="212" fill="#1b2340">test_temporary_folder</text>
+<path fill="#4fb893" d="M300 200h14v14h-14zM317 200h14v14h-14zM334 200h14v14h-14zM351 200h14v14h-14zM368 200h14v14h-14zM385 200h14v14h-14zM402 200h14v14h-14zM419 200h14v14h-14zM436 200h14v14h-14zM453 200h14v14h-14zM470 200h14v14h-14zM487 200h14v14h-14zM504 200h14v14h-14zM521 200h14v14h-14zM538 200h14v14h-14zM555 200h14v14h-14zM572 200h14v14h-14zM589 200h14v14h-14zM606 200h14v14h-14zM623 200h14v14h-14zM640 200h14v14h-14zM657 200h14v14h-14zM674 200h14v14h-14zM691 200h14v14h-14zM708 200h14v14h-14zM725 200h14v14h-14zM742 200h14v14h-14zM759 200h14v14h-14zM776 200h14v14h-14zM793 200h14v14h-14zM810 200h14v14h-14zM827 200h14v14h-14zM844 200h14v14h-14zM861 200h14v14h-14zM878 200h14v14h-14zM895 200h14v14h-14zM912 200h14v14h-14zM929 200h14v14h-14z"/>
+<text x="954" y="212" fill="#55607d">0/38</text>
+<text x="0" y="232" fill="#1b2340">test_fixed_date</text>
+<path fill="#4fb893" d="M300 220h14v14h-14zM317 220h14v14h-14zM334 220h14v14h-14zM351 220h14v14h-14zM368 220h14v14h-14zM385 220h14v14h-14zM402 220h14v14h-14zM419 220h14v14h-14zM436 220h14v14h-14zM453 220h14v14h-14zM470 220h14v14h-14zM487 220h14v14h-14zM504 220h14v14h-14zM521 220h14v14h-14zM538 220h14v14h-14zM555 220h14v14h-14zM572 220h14v14h-14zM589 220h14v14h-14zM606 220h14v14h-14zM623 220h14v14h-14zM640 220h14v14h-14zM657 220h14v14h-14zM674 220h14v14h-14zM691 220h14v14h-14zM708 220h14v14h-14zM725 220h14v14h-14zM742 220h14v14h-14zM759 220h14v14h-14zM776 220h14v14h-14zM793 220h14v14h-14zM810 220h14v14h-14zM827 220h14v14h-14zM844 220h14v14h-14zM861 220h14v14h-14zM878 220h14v14h-14zM895 220h14v14h-14zM912 220h14v14h-14zM929 220h14v14h-14z"/>
+<text x="954" y="232" fill="#55607d">0/38</text>
+<text x="0" y="252" fill="#1b2340">test_uses_utc</text>
+<path fill="#4fb893" d="M300 240h14v14h-14zM317 240h14v14h-14zM334 240h14v14h-14zM351 240h14v14h-14zM368 240h14v14h-14zM385 240h14v14h-14zM402 240h14v14h-14zM419 240h14v14h-14zM436 240h14v14h-14zM453 240h14v14h-14zM470 240h14v14h-14zM487 240h14v14h-14zM504 240h14v14h-14zM521 240h14v14h-14zM538 240h14v14h-14zM555 240h14v14h-14zM572 240h14v14h-14zM589 240h14v14h-14zM606 240h14v14h-14zM623 240h14v14h-14zM640 240h14v14h-14zM657 240h14v14h-14zM674 240h14v14h-14zM691 240h14v14h-14zM708 240h14v14h-14zM725 240h14v14h-14zM742 240h14v14h-14zM759 240h14v14h-14zM776 240h14v14h-14zM793 240h14v14h-14zM810 240h14v14h-14zM827 240h14v14h-14zM844 240h14v14h-14zM861 240h14v14h-14zM878 240h14v14h-14zM895 240h14v14h-14zM912 240h14v14h-14zM929 240h14v14h-14z"/>
+<text x="954" y="252" fill="#55607d">0/38</text>
+</svg><!-- strips:end -->
+      <figcaption>Real result: 38 runs of the pytest example in this repository (<code>--runs 30</code>, some of them start two copies at once). Every square is one run of one test, red means failed. One green run would have told you nothing.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Measure, explain, fix, prove</h2>
+    <p class="sub">All output below is real. It comes from the example project in the repository, shortened.</p>
+    <div class="steps">
+      <div class="step">
+        <div><h3>1. Find it</h3><p>Runs your normal test command many times. Test order, random seed, hash seed, time zone, date, network and CPU speed change between the runs.</p><p class="ask">"CI is red sometimes. Which tests are flaky?"</p></div>
+        <pre tabindex="0"><!-- find:start --><span class="d">$ </span>python3 flaky_run.py --runs 30 --vary all --save runs.json -- pytest
+<span class="d">TEST                                               FAILED  RUNS  RATE  95% RANGE    VERDICT</span>
+test_labels.py::test_labels                        25      38    66%   49% to 80%   <span class="r">FLAKY</span>
+test_order.py::test_new_account_has_no_orders      23      38    61%   43% to 76%   <span class="r">FLAKY</span>
+test_random.py::test_total                         18      38    47%   31% to 64%   <span class="r">FLAKY</span>
+test_order.py::test_default_discount               16      38    42%   26% to 59%   <span class="r">FLAKY</span>
+test_dates.py::test_receipt_date                   15      38    39%   24% to 57%   <span class="r">FLAKY</span>
+test_shared.py::test_server_starts                 7       38    18%   7.7% to 34%  <span class="r">FLAKY</span>
+test_shared.py::test_export                        7       38    18%   7.7% to 34%  <span class="r">FLAKY</span>
+test_thumbnail.py::test_thumbnail_is_ready         7       38    18%   7.7% to 34%  <span class="r">FLAKY</span>
+test_rates.py::test_exchange_rate_service_answers  4       38    11%   2.9% to 25%  <span class="r">FLAKY</span>
+test_dates.py::test_renewal_is_next_year           2       38    5.3%  0.6% to 18%  <span class="r">FLAKY</span>
+
+11 tests <span class="g">never failed in 38 runs</span>. A test that fails in 7.6% of the runs or more would have shown up with 95% certainty.<!-- find:end --></pre>
+      </div>
+      <div class="step">
+        <div><h3>2. Name the cause</h3><p>Pins everything, then lets go of one thing at a time. For order problems it finds the test that changes the state and confirms it with a run of only the two.</p><p class="ask">"Why does test_default_discount fail only in the full suite?"</p></div>
+        <pre tabindex="0"><!-- why:start --><span class="d">$ </span>python3 why_flaky.py --test 'test_order.py::test_default_discount' -- pytest
+test_order.py::test_default_discount
+  <span class="y">CAUSE: test order: another test changes something that this test uses</span>
+  <span class="r">Error:</span> assert 50 == 90
+  <span class="y">Changed by: test_order.py::test_admin_can_raise_the_discount</span>
+  Evidence
+    order shuffled   <span class="r">failed 8 of 20</span>
+    order fixed      <span class="r">failed 9 of 9</span>
+    this test alone  <span class="g">failed 0 of 10</span>
+    that test first  <span class="r">failed 3 of 3</span>   only these tests
+    that test after  <span class="g">failed 0 of 3</span>   only these tests
+    chance that this is luck: below 1 in a million
+  Look here
+    test_order.py:11  assert shop.price(100) == 90
+    test_order.py:6  shop.settings["discount"] = 50
+    test_order.py:7  assert shop.price(100) == 50
+  Make it fail on demand: python3 flaky_run.py --runs 10 --pin 'tz=UTC,random=1,hash=0,order=4' --save before.json -- pytest
+  Fix: Reset the shared state after each test, or give every test its own copy.
+
+1 flaky, 0 broken, 0 healthy<!-- why:end --></pre>
+      </div>
+      <div class="step">
+        <div><h3>3. Fix the cause</h3><p>Before and after code for the usual causes in each test tool. A script reads the diff and flags sleeps, retries, skips, longer timeouts and removed assertions.</p><p class="ask">"Fix it without a sleep or a retry."</p></div>
+        <pre tabindex="0"><!-- fix:start --><span class="d">$ </span>python3 check_fix.py
+examples/pytest/flaky/test_thumbnail.py:9  [longer wait]  time.sleep(2)
+    A bigger number makes the failure rarer, not impossible. Say why the old limit was wrong, or wait for the event itself.
+1 change that may hide a flaky test<!-- fix:end --></pre>
+      </div>
+      <div class="step">
+        <div><h3>4. Prove it</h3><p>Works out how many green runs are needed and repeats the same failing conditions on the fixed code.</p><p class="ask">"Is it really fixed now?"</p></div>
+        <pre tabindex="0"><!-- prove:start --><span class="d">$ </span>python3 flaky_run.py --runs 10 --pin 'tz=UTC,random=1,hash=0,order=4' --save before.json -- pytest
+<span class="d">TEST                                  FAILED  RUNS  RATE  95% RANGE    VERDICT</span>
+test_order.py::test_default_discount  10      10    100%  74% to 100%  <span class="r">EVERY RUN</span>
+
+<span class="d"># before the fix</span>
+<span class="d">$ </span>python3 prove_fix.py run --before before.json --test 'test_order.py::test_default_discount' -- pytest
+<span class="d">TEST                                  BEFORE  AFTER  LUCK  VERDICT</span>
+test_order.py::test_default_discount  10/10   3/3    100%  <span class="r">STILL FAILS</span>
+<span class="r">NOT PROVEN</span>
+
+<span class="d"># after the fix</span>
+<span class="d">$ </span>python3 prove_fix.py run --before before.json --test 'test_order.py::test_default_discount' -- pytest
+<span class="d">TEST                                  BEFORE  AFTER  LUCK      VERDICT</span>
+test_order.py::test_default_discount  10/10   0/3    1 in 286  <span class="g">PROVEN</span>
+<span class="g">PROVEN</span>: 99% sure for every test above.<!-- prove:end --></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="calculator">
+  <div class="wrap">
+    <h2>How many green runs do I need?</h2>
+    <p class="sub">Type in how often the test failed before the fix. This uses the same formulas as the skill.</p>
+    <form class="calc" id="calc">
+      <div>
+        <label>Failures before the fix<input id="fails" type="number" min="1" step="1" value="3" inputmode="numeric"></label>
+        <label>Runs before the fix<input id="runs" type="number" min="1" step="1" value="50" inputmode="numeric"></label>
+        <label>How sure do you want to be?<select id="sure"><option value="0.95">95%</option><option value="0.99" selected>99%</option><option value="0.999">99.9%</option></select></label>
+      </div>
+      <output for="fails runs sure" id="answer" aria-live="polite"></output>
+    </form>
+  </div>
+</section>
+
+<section id="causes">
+  <div class="wrap">
+    <h2>Which causes does it tell apart?</h2>
+    <p class="sub">Every cause has its own experiment. If nothing can control the source of chance, the script rules out the rest, reads the failure and the test, and says so.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Cause</th><th>Experiment</th><th>Typical reason</th></tr></thead>
+      <tbody>
+        <tr><td>Test order</td><td>20 random orders, then the two suspects alone</td><td>a global, a mock or a row that nobody resets</td></tr>
+        <tr><td>Random data</td><td>other seeds, everything else fixed</td><td>a value at the limit</td></tr>
+        <tr><td>Order of a set or map</td><td>other hash seeds, or a map that changes by itself</td><td>text built from a set</td></tr>
+        <tr><td>Time zone</td><td>zones 26 hours apart</td><td>local time mixed with UTC</td></tr>
+        <tr><td>Date</td><td>leap day, end of month, new year</td><td>"today plus one month"</td></tr>
+        <tr><td>Network</td><td>no network, only this machine</td><td>the test calls a real service</td></tr>
+        <tr><td>Timing</td><td>one CPU shared with busy loops</td><td>a fixed sleep, a missing await, a race</td></tr>
+        <tr><td>Shared port or file</td><td>two copies at the same moment</td><td>port 8080, one test database</td></tr>
+        <tr><td>Tests at the same time</td><td>parallel runs against serial runs</td><td>a static, one account for all tests</td></tr>
+        <tr><td>Leftovers</td><td>first run against later runs</td><td>missing cleanup</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Plain folders with a <code>SKILL.md</code> in the open <a href="https://agentskills.io">Agent Skills</a> format. The scripts need Python 3.9 and nothing else.</p>
+    <div class="install">
+      <div>
+        <h3>Codex, Cursor, Gemini CLI, Claude Code and more</h3>
+        <div class="box"><button class="copy" type="button" aria-label="Copy command">Copy</button><pre tabindex="0">npx skills add Claniel/fix-flaky-tests</pre></div>
+        <p>Add <code>-g</code> for all your projects, or <code>--skill find-flaky-tests</code> for only one skill.</p>
+      </div>
+      <div>
+        <h3>Claude Code plugin</h3>
+        <div class="box"><button class="copy" type="button" aria-label="Copy command">Copy</button><pre tabindex="0">/plugin marketplace add Claniel/fix-flaky-tests
+/plugin install flaky-tests@fix-flaky-tests</pre></div>
+      </div>
+      <div class="wide">
+        <h3>Gemini CLI</h3>
+        <div class="box"><button class="copy" type="button" aria-label="Copy command">Copy</button><pre tabindex="0">gemini skills install https://github.com/Claniel/fix-flaky-tests.git --path skills</pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tested">
+  <div class="wrap">
+    <h2>What is tested</h2>
+    <p class="sub">The repository has example projects with planted flaky tests and the same tests fixed. On every change CI checks with the real test tools that the scripts</p>
+    <ul class="plain">
+      <li><b>find every planted flaky test.</b> The number of runs is chosen so that a miss by bad luck is less likely than one in a million.</li>
+      <li><b>name the right cause</b>, and for order problems the right test.</li>
+      <li><b>leave the healthy tests alone</b>, also those that look suspicious.</li>
+      <li><b>accept the fixed code and refuse the unfixed code.</b></li>
+    </ul>
+    <p style="margin-bottom:0">Not tested in CI: Windows and macOS, Gradle, and projects with their own servers and databases. The <a href="https://github.com/Claniel/fix-flaky-tests#what-is-tested">README</a> has the full list.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>What is a flaky test?</summary><p>A test that sometimes passes and sometimes fails on the same code. Common causes are a missing wait, tests that run at the same time, tests that depend on the order, random data, time zones and dates, and calls to other servers.</p></details>
+    <details><summary>How do I find the test that breaks another test?</summary><p>Run the tests in about 20 random orders and look for a test that always ran before a failure and never before a success. Then confirm it by running only the two tests in both orders. The skill <code>flaky-test-root-cause</code> does both.</p></details>
+    <details><summary>Are retries a fix?</summary><p>No. A retry hides the failure, and the reason can be a real bug that users meet too. Use retries only together with a report that lists the tests that needed one.</p></details>
+    <details><summary>How long does it take?</summary><p>Your test command runs about 30 times to find flaky tests and about 100 to 180 times to name all causes. With <code>--test</code> most runs start only the one test, which is much faster.</p></details>
+    <details><summary>Does it change my code or my settings?</summary><p>The scripts change nothing in your project. They start your test command with other environment variables and options. Your agent writes the fix, and you review it.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">MIT licensed. <a href="https://github.com/Claniel/fix-flaky-tests">Source on GitHub</a>, <a href="https://github.com/Claniel/fix-flaky-tests/issues">report a problem</a>.</div>
+</footer>
+<script>
+document.querySelectorAll("button.copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    navigator.clipboard.writeText(b.parentElement.querySelector("pre").textContent.trim()).then(function () {
+      b.textContent = "Copied";
+      setTimeout(function () { b.textContent = "Copy"; }, 1500);
+    });
+  });
+});
+
+// The same two rules as in prove_fix.py. The stricter one wins.
+function byRate(rate, sure) {
+  return rate >= 1 ? 1 : Math.ceil(+(Math.log(1 - sure) / Math.log(1 - rate)).toFixed(9));
+}
+function luck(fails, runs, green) {        // Fisher exact test, one sided, no failure after the fix
+  var p = 1;
+  for (var i = 0; i < fails; i++) p *= (runs - i) / (runs + green - i);
+  return p;
+}
+function byFisher(fails, runs, sure) {
+  var low = 1, high = 1;
+  while (luck(fails, runs, high) > 1 - sure + 1e-12) high *= 2;
+  while (low < high) {
+    var mid = Math.floor((low + high) / 2);
+    if (luck(fails, runs, mid) <= 1 - sure + 1e-12) high = mid; else low = mid + 1;
+  }
+  return low;
+}
+function calculate() {
+  var get = function (id) { return document.getElementById(id); };
+  var fails = Math.floor(+get("fails").value), runs = Math.floor(+get("runs").value), sure = +get("sure").value, out = get("answer");
+  if (!(fails >= 1 && runs >= fails && runs <= 1e6)) {
+    out.innerHTML = "<p>Enter at least one failure, and not more failures than runs. If the test never failed, there is nothing to compare with: make it fail first.</p>";
+    return;
+  }
+  var need = Math.max(byRate(fails / runs, sure), byFisher(fails, runs, sure)), three = Math.pow(1 - fails / runs, 3);
+  out.innerHTML = '<span class="big">' + need.toLocaleString("en-US") + " green runs</span>" +
+    "<p>under the same conditions as before, without a single failure, to be " + (sure * 100).toFixed(sure > 0.99 ? 1 : 0) + "% sure.</p>" +
+    "<p>" + (fails === runs ? "A failure that you can repeat every time is the best start." :
+      "Three green runs would happen " + (three * 100).toFixed(three < 0.1 ? 1 : 0) + "% of the time without any fix.") + "</p>" +
+    (need > 30 ? "<p>Shorter way: make it fail more often first. After 10 failures in 10 runs you need only " +
+      Math.max(1, byFisher(10, 10, sure)) + ".</p>" : "");
+}
+document.getElementById("calc").addEventListener("input", calculate);
+document.getElementById("calc").addEventListener("submit", function (e) { e.preventDefault(); });
+calculate();
+</script>
+</body>
+</html>

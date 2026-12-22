@@ -1,0 +1,14 @@
+{
+  "command": ["go", "test", "./..."],
+  "flaky": {
+    "example.com/shop TestDefaultDiscount": {"cause": "order", "tests": ["example.com/shop TestAdminCanRaiseTheDiscount"]},
+    "example.com/shop TestNewAccountHasNoOrders": {"cause": "order", "tests": ["example.com/shop TestRegister"]},
+    "example.com/shop TestTotal": {"cause": "random"},
+    "example.com/shop TestLabels": {"cause": "unordered"},
+    "example.com/shop TestReceiptDate": {"cause": "timezone"},
+    "example.com/shop TestThumbnailIsReady": {"cause": "timing"},
+    "example.com/shop TestServerStarts": {"cause": "shared"},
+    "example.com/shop TestExport": {"cause": "shared"},
+    "example.com/shop TestExchangeRateServiceAnswers": {"cause": "network"}
+  }
+}

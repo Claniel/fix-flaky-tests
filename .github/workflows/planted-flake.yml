@@ -1,0 +1,18 @@
+# Not a real test run. ci.yml starts this workflow to test ci_flakes.py on the
+# real GitHub API: the test fails in the first attempt and passes in the second.
+name: Planted flake
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  planted:
+    name: fails first, passes on the rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run --spec pytest==9.2.0 pytest tests/e2e/planted/test_rerun.py

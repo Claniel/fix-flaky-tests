@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 498" width="924" height="498" role="img" aria-labelledby="t d">
+<title id="t">Finding, naming and proving a flaky test</title><desc id="d">Terminal output. why_flaky.py says that test_default_discount depends on the test order and is changed by test_admin_can_raise_the_discount. With order seed 4 it fails 10 of 10 times. After the fix prove_fix.py says PROVEN.</desc>
+<rect width="924" height="498" rx="10" fill="#1b2340"/>
+<rect x="24" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="40" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="56" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="72" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="88" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="104" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="120" y="18" width="11" height="11" rx="2.5" fill="#ff5d5d"/>
+<rect x="136" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="152" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<rect x="168" y="18" width="11" height="11" rx="2.5" fill="#4fd1a5"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" xml:space="preserve">
+<text x="24" y="68" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7">$ </tspan>python3 why_flaky.py --test 'test_order.py::test_default_discount' -- pytest</text>
+<text x="24" y="89" fill="#dfe5f7" style="white-space:pre">test_order.py::test_default_discount</text>
+<text x="24" y="110" fill="#dfe5f7" style="white-space:pre">  <tspan fill="#ffd968">CAUSE: test order: another test changes something that this test uses</tspan></text>
+<text x="24" y="131" fill="#dfe5f7" style="white-space:pre">  <tspan fill="#ffd968">Changed by: test_order.py::test_admin_can_raise_the_discount</tspan></text>
+<text x="24" y="152" fill="#dfe5f7" style="white-space:pre">  Evidence</text>
+<text x="24" y="173" fill="#dfe5f7" style="white-space:pre">    order shuffled   <tspan fill="#ff8f8f">failed 8 of 20</tspan></text>
+<text x="24" y="194" fill="#dfe5f7" style="white-space:pre">    order fixed      <tspan fill="#ff8f8f">failed 9 of 9</tspan></text>
+<text x="24" y="215" fill="#dfe5f7" style="white-space:pre">    this test alone  <tspan fill="#6fe3bd">failed 0 of 10</tspan></text>
+<text x="24" y="236" fill="#dfe5f7" style="white-space:pre">    that test first  <tspan fill="#ff8f8f">failed 3 of 3</tspan>   only these tests</text>
+<text x="24" y="257" fill="#dfe5f7" style="white-space:pre">    that test after  <tspan fill="#6fe3bd">failed 0 of 3</tspan>   only these tests</text>
+<text x="24" y="299" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7">$ </tspan>python3 flaky_run.py --runs 10 --pin 'tz=UTC,random=1,hash=0,order=4' --save before.json -- pytest</text>
+<text x="24" y="320" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7">TEST                                  FAILED  RUNS  RATE  95% RANGE    VERDICT</tspan></text>
+<text x="24" y="341" fill="#dfe5f7" style="white-space:pre">test_order.py::test_default_discount  10      10    100%  74% to 100%  <tspan fill="#ff8f8f">EVERY RUN</tspan></text>
+<text x="24" y="383" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7"># the fix: reset the setting after each test. Then the same order again:</tspan></text>
+<text x="24" y="404" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7">$ </tspan>python3 prove_fix.py run --before before.json --test 'test_order.py::test_default_discount' -- pytest</text>
+<text x="24" y="425" fill="#dfe5f7" style="white-space:pre"><tspan fill="#97a3c7">TEST                                  BEFORE  AFTER  LUCK      VERDICT</tspan></text>
+<text x="24" y="446" fill="#dfe5f7" style="white-space:pre">test_order.py::test_default_discount  10/10   0/3    1 in 286  <tspan fill="#6fe3bd">PROVEN</tspan></text>
+<text x="24" y="467" fill="#dfe5f7" style="white-space:pre"><tspan fill="#6fe3bd">PROVEN</tspan>: 99% sure for every test above.</text>
+</g></svg>

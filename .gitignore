@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+target/
+test-results/
+playwright-report/
+before.json
+after.json
+.DS_Store
+.idea/
+.vscode/
+Cargo.lock

@@ -1,0 +1,10 @@
+{
+  "command": ["npx", "playwright", "test"],
+  "why_runs": 14,
+  "flaky": {
+    "cart.spec.ts > add a shirt": {"cause": "parallel"},
+    "cart.spec.ts > add a hat": {"cause": "parallel"},
+    "cart.spec.ts > add both": {"cause": "parallel"},
+    "cart.spec.ts > cart shows the mug": {"cause": "timing"}
+  }
+}

@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directories:
+      - /examples/javascript
+      - /examples/playwright
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: maven
+    directories:
+      - /examples/junit5/flaky
+      - /examples/junit5/fixed
+    schedule:
+      interval: monthly
+    groups:
+      maven:
+        patterns: ["*"]

@@ -1,0 +1,15 @@
+{
+  "command": ["pytest", "-q"],
+  "flaky": {
+    "test_order.py::test_default_discount": {"cause": "order", "tests": ["test_order.py::test_admin_can_raise_the_discount"]},
+    "test_order.py::test_new_account_has_no_orders": {"cause": "order", "tests": ["test_order.py::test_register"]},
+    "test_random.py::test_total": {"cause": "random"},
+    "test_labels.py::test_labels": {"cause": "unordered"},
+    "test_dates.py::test_receipt_date": {"cause": "timezone"},
+    "test_dates.py::test_renewal_is_next_year": {"cause": "date"},
+    "test_thumbnail.py::test_thumbnail_is_ready": {"cause": "timing"},
+    "test_shared.py::test_server_starts": {"cause": "shared"},
+    "test_shared.py::test_export": {"cause": "shared"},
+    "test_rates.py::test_exchange_rate_service_answers": {"cause": "network"}
+  }
+}

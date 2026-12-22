@@ -1,0 +1,21 @@
+name: Idea or new test tool
+description: Suggest another test tool, a cause that is missing, or a better explanation
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing?
+      placeholder: RSpec shuffles with --seed, and the script could read its JSON report
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A small flaky test that shows it
+      render: text
+  - type: textarea
+    id: sources
+    attributes:
+      label: Official docs
+      description: Links that show the options and the report format

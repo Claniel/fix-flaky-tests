@@ -1,0 +1,15 @@
+{
+  "command": ["mvn", "-q", "-B", "-o", "test"],
+  "why_runs": 14,
+  "flaky": {
+    "shop.OrderTest#defaultDiscount": {"cause": "order", "tests": ["shop.OrderTest#adminCanRaiseTheDiscount"]},
+    "shop.OrderTest#newAccountHasNoOrders": {"cause": "order", "tests": ["shop.OrderTest#register"]},
+    "shop.ValuesTest#total": {"cause": "random"},
+    "shop.ValuesTest#labels": {"cause": "unordered"},
+    "shop.ValuesTest#receiptDate": {"cause": "timezone"},
+    "shop.SharedTest#thumbnailIsReady": {"cause": "timing"},
+    "shop.SharedTest#serverStarts": {"cause": "shared"},
+    "shop.SharedTest#export": {"cause": "shared"},
+    "shop.SharedTest#exchangeRateServiceAnswers": {"cause": "network"}
+  }
+}

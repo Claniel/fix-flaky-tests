@@ -1,0 +1,9 @@
+{
+  "name": "flaky-examples-javascript",
+  "private": true,
+  "description": "The same tests run with Jest and with Vitest.",
+  "devDependencies": {
+    "jest": "30.5.2",
+    "vitest": "5.1.2"
+  }
+}

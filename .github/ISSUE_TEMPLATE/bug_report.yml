@@ -1,0 +1,38 @@
+name: Bug report
+description: A script failed, named the wrong cause, or a skill gave wrong advice
+labels: [bug]
+body:
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - find-flaky-tests
+        - flaky-test-root-cause
+        - fix-flaky-test
+        - prove-flaky-fix
+        - flaky-tests-in-ci
+        - other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Operating system, Python version, test tool and its version, and the agent tool you use
+      placeholder: Ubuntu 24.04, Python 3.13, Vitest 5.1.2, Codex
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: Remove host names, tokens and private paths first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: The real cause, if you know it
+      description: If the script named the wrong cause, a small test that shows it helps a lot.

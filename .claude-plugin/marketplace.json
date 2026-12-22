@@ -1,0 +1,23 @@
+{
+  "name": "fix-flaky-tests",
+  "owner": {
+    "name": "Claniel",
+    "url": "https://github.com/Claniel"
+  },
+  "metadata": {
+    "description": "Find flaky tests, name the cause by experiment, fix it and prove the fix. For pytest, Jest, Vitest, Playwright, JUnit, Go and Rust.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "flaky-tests",
+      "source": "./",
+      "description": "Five tested Agent Skills that measure flaky tests, find the real cause, fix it and prove with statistics that it is fixed.",
+      "version": "1.0.0",
+      "category": "testing",
+      "keywords": ["flaky-tests", "pytest", "jest", "vitest", "playwright", "junit", "github-actions"],
+      "homepage": "https://claniel.github.io/fix-flaky-tests/",
+      "license": "MIT"
+    }
+  ]
+}

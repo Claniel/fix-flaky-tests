@@ -1,0 +1,10 @@
+{
+  "command": ["cargo", "test"],
+  "flaky": {
+    "tests/shop.rs default_discount": {"cause": "parallel"},
+    "tests/shop.rs stock_list": {"cause": "unordered"},
+    "tests/shop.rs thumbnail_is_ready": {"cause": "timing"},
+    "tests/shop.rs server_starts": {"cause": "shared"},
+    "tests/shop.rs export_writes_every_order": {"cause": "shared"}
+  }
+}

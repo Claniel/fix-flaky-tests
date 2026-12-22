@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and help
+    url: https://github.com/Claniel/fix-flaky-tests/discussions
+    about: Ask how to use the skills, or show a flaky test that was hard to find

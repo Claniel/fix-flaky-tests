@@ -1,0 +1,13 @@
+{
+  "name": "flaky-tests",
+  "version": "1.0.0",
+  "description": "Agent Skills for flaky tests: run a test many times under changing conditions, find the cause by experiment (test order, race, time zone, shared port, random data), fix it properly, prove the fix with statistics, and find flaky tests in GitHub Actions. Works with pytest, Jest, Vitest, Playwright, JUnit, Go and Rust.",
+  "author": {
+    "name": "Claniel",
+    "url": "https://github.com/Claniel"
+  },
+  "homepage": "https://claniel.github.io/fix-flaky-tests/",
+  "repository": "https://github.com/Claniel/fix-flaky-tests",
+  "license": "MIT",
+  "keywords": ["flaky-tests", "flaky", "intermittent-test-failures", "test-automation", "pytest", "jest", "vitest", "playwright", "junit", "go-test", "cargo-test", "github-actions", "ci", "race-condition", "agent-skills"]
+}

@@ -1,0 +1,13 @@
+{
+  "flaky": {
+    "order.test.cjs > default discount": {"cause": "order", "tests": ["order.test.cjs > admin can raise the discount"]},
+    "order.test.cjs > accounts > new account has no orders": {"cause": "order", "tests": ["order.test.cjs > accounts > register"]},
+    "values.test.cjs > total of an order": {"cause": "random"},
+    "values.test.cjs > receipt date": {"cause": "timezone"},
+    "values.test.cjs > renewal keeps the month": {"cause": "date"},
+    "timing.test.cjs > thumbnail is ready": {"cause": "timing"},
+    "shared.test.cjs > server starts": {"cause": "shared"},
+    "shared.test.cjs > export writes every order": {"cause": "shared"},
+    "network.test.cjs > exchange rate service answers": {"cause": "network"}
+  }
+}
